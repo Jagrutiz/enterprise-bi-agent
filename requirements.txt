@@ -1,0 +1,27 @@
+# Web API
+fastapi
+uvicorn[standard]
+
+# Data validation and settings
+pydantic
+pydantic-settings
+python-dotenv
+
+# AI agent
+langgraph
+langchain-google-genai
+
+# Database
+sqlalchemy
+pg8000
+
+# SQL safety checking
+sqlglot
+
+# Logging
+structlog
+
+# Testing
+pytest
+pytest-asyncio
+httpx
