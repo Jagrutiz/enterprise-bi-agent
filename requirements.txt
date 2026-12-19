@@ -10,6 +10,7 @@ python-dotenv
 # AI agent
 langgraph
 langchain-google-genai
+google-genai
 
 # Database
 sqlalchemy
