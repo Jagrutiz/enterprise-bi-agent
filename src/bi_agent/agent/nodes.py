@@ -1,3 +1,4 @@
+import time
 from functools import lru_cache
 
 from google import genai
@@ -26,13 +27,25 @@ def _get_client() -> genai.Client:
     )
 
 
+RETRYABLE_CODES = {429, 500, 502, 503, 504}
+LLM_ATTEMPTS = 3
+
+
 def call_llm(prompt: str) -> str:
-    """Send a prompt to Gemini and return its text answer."""
-    response = _get_client().models.generate_content(
-        model=settings.gemini_model,
-        contents=prompt,
-    )
-    return response.text or ""
+    """Send a prompt to Gemini, retrying temporary errors with a growing pause."""
+    for attempt in range(1, LLM_ATTEMPTS + 1):
+        try:
+            response = _get_client().models.generate_content(
+                model=settings.gemini_model,
+                contents=prompt,
+            )
+            return response.text or ""
+        except Exception as exc:
+            code = getattr(exc, "code", None)
+            if code not in RETRYABLE_CODES or attempt == LLM_ATTEMPTS:
+                raise
+            time.sleep(2**attempt)  # waits 2 seconds, then 4 seconds
+    return ""
 
 
 def clean_sql(text: str) -> str:

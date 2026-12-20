@@ -1,7 +1,9 @@
+import pytest
 from bi_agent.agent.nodes import clean_sql
 from bi_agent.agent import nodes
 from sqlalchemy import create_engine, text
 from sqlalchemy.pool import StaticPool
+from types import SimpleNamespace
 
 
 def test_removes_sql_fence():
@@ -148,3 +150,53 @@ def test_summarize_survives_a_gemini_failure(monkeypatch):
     update = nodes.summarize(state)
     assert update["status"] == "success"
     assert "could not be generated" in update["summary"]
+
+class FakeRateLimit(Exception):
+    code = 429
+
+
+class FakeBadRequest(Exception):
+    code = 400
+
+
+class FakeClient:
+    """A stand-in for the Gemini client that plays back prepared outcomes."""
+
+    def __init__(self, outcomes):
+        self.outcomes = list(outcomes)
+        self.calls = 0
+        self.models = self
+
+    def generate_content(self, model, contents):
+        self.calls += 1
+        outcome = self.outcomes.pop(0)
+        if isinstance(outcome, Exception):
+            raise outcome
+        return SimpleNamespace(text=outcome)
+
+
+def use_fake_client(monkeypatch, outcomes):
+    client = FakeClient(outcomes)
+    monkeypatch.setattr(nodes, "_get_client", lambda: client)
+    monkeypatch.setattr(nodes.time, "sleep", lambda seconds: None)
+    return client
+
+
+def test_call_llm_retries_a_rate_limit_then_succeeds(monkeypatch):
+    client = use_fake_client(monkeypatch, [FakeRateLimit(), "SELECT 1"])
+    assert nodes.call_llm("prompt") == "SELECT 1"
+    assert client.calls == 2
+
+
+def test_call_llm_gives_up_after_three_attempts(monkeypatch):
+    client = use_fake_client(monkeypatch, [FakeRateLimit()] * 3)
+    with pytest.raises(FakeRateLimit):
+        nodes.call_llm("prompt")
+    assert client.calls == 3
+
+
+def test_call_llm_does_not_retry_a_bad_request(monkeypatch):
+    client = use_fake_client(monkeypatch, [FakeBadRequest(), "SELECT 1"])
+    with pytest.raises(FakeBadRequest):
+        nodes.call_llm("prompt")
+    assert client.calls == 1

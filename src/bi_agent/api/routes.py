@@ -31,7 +31,11 @@ async def ask(request: AskRequest) -> AskResponse:
     try:
         final = await asyncio.to_thread(run_agent, request.question)
     except Exception as exc:
-        log.error("agent_crashed", error_type=type(exc).__name__)
+        log.error(
+            "agent_crashed",
+            error_type=type(exc).__name__,
+            status_code=getattr(exc, "code", None),
+        )
         raise HTTPException(
             status_code=500,
             detail="The agent failed unexpectedly. Please try again.",
