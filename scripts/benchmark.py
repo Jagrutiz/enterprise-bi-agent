@@ -6,6 +6,7 @@ import httpx
 
 URL = "http://127.0.0.1:8000/api/v1/ask"
 ROUNDS = 2
+PAUSE_SECONDS = 10
 
 QUESTIONS = [
     "Which city has the most customers?",
@@ -36,7 +37,7 @@ def main() -> None:
                     body = ask(client, question)
                 except httpx.HTTPError as exc:
                     print(f"ERROR    {type(exc).__name__}  {question}")
-                    time.sleep(2)
+                    time.sleep(PAUSE_SECONDS)
                     continue
                 latencies.append(body["latency_ms"])
                 total_retries += body["retries"]
@@ -45,7 +46,7 @@ def main() -> None:
                     f"{body['status']:8} {body['latency_ms']:6} ms  "
                     f"retries={body['retries']}  {question}"
                 )
-                time.sleep(2)  # stay polite to the free-tier rate limit
+                time.sleep(PAUSE_SECONDS)  # stay polite to the free-tier rate limit
 
     if not latencies:
         print("No calls completed, so there are no numbers to report.")
