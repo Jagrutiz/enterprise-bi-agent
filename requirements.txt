@@ -1,28 +1,28 @@
 # Web API
-fastapi
-uvicorn[standard]
+fastapi==0.168.1
+uvicorn[standard]==0.57.0
 
 # Data validation and settings
-pydantic
-pydantic-settings
-python-dotenv
+pydantic==2.14.4
+pydantic-settings==2.16.4
+python-dotenv==1.2.4
 
 # AI agent
-langgraph
-langchain-google-genai
-google-genai
+langgraph==1.3.3
+langchain-google-genai==4.6.0
+google-genai==3.9.0
 
 # Database
-sqlalchemy
-pg8000
+SQLAlchemy==2.1.10
+pg8000==1.31.8
 
 # SQL safety checking
-sqlglot
+sqlglot==30.40.0
 
 # Logging
-structlog
+structlog==26.1.0
 
-# Testing
-pytest
-pytest-asyncio
-httpx
+# Testing and benchmarking
+pytest==9.2.0
+pytest-asyncio==1.5.0
+httpx==0.29.0
